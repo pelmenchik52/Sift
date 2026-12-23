@@ -1,0 +1,5 @@
+{"manifest_version":3,"name":"Точний пошук","version":"0.1.0","description":"Складає точні запити та прибирає зайве з видачі Google",
+"permissions":["storage","sidePanel","contextMenus"],
+"background":{"service_worker":"background.js","type":"module"},
+"action":{"default_title":"Точний пошук"},"side_panel":{"default_path":"panel.html"},"omnibox":{"keyword":"tp"},
+"content_scripts":[{"matches":["https://www.google.com/search*","https://www.google.com.ua/search*"],"css":["content.css"],"js":["content.js"],"run_at":"document_start"}]}

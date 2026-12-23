@@ -1,0 +1,6 @@
+html:not(.tp-show) #tads, html:not(.tp-show) #tadsb, html:not(.tp-show) #bottomads,
+html:not(.tp-show) .commercial-unit-desktop-top, html:not(.tp-show) [data-text-ad],
+html:not(.tp-show) .tp-blocked { display:none !important; }
+.tp-bar { position:fixed; right:16px; bottom:16px; z-index:9999; background:#0b3d63; color:#fff; padding:8px 12px; border-radius:6px; font:13px sans-serif; }
+.tp-bar button, .tp-act button { margin-left:6px; cursor:pointer; font:12px sans-serif; }
+.tp-act { margin:2px 0 4px; opacity:.6; } .tp-act:hover { opacity:1; }

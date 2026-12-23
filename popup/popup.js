@@ -1,12 +1,14 @@
-import { L, lang, translatePage } from "./i18n.js";
-import { build, run, open, left, SYNONYMS } from "./lib.js";
-import { getPlan } from "./plans.js";
+import { L, lang, translatePage } from "../shared/i18n.js";
+import { run, open, left } from "../shared/search.js";
+import { build, SYNONYMS } from "../shared/query.js";
+import { saveItem } from "../shared/storage.js";
+import { getPlan } from "../shared/plans.js";
 const $ = id => document.getElementById(id);
 const store = chrome.storage.local;
 let groups = SYNONYMS, blocked = [];
 const options = () => Object.fromEntries(["text","type","sites","file","period","domains","exclude","exact","noShops","noSales"]
   .map(id => [id, $(id).type === "checkbox" ? $(id).checked : $(id).value]));
-const refresh = () => { $("query").value = $("text").value.trim() ? build({ ...options(), blocked }, groups) : ""; };
+const refresh = () => { $("query").value = $("text").value.trim() ? build({ ...options(), blocked }, groups) : ""; chrome.storage.session.set({ form: options() }); };
 for (const id of ["text","type","sites","file","period","domains","exclude","exact","noShops","noSales"]) $(id).addEventListener("input", refresh);
 let timer;
 function toast(text, bad) {
@@ -14,6 +16,9 @@ function toast(text, bad) {
   $("toast").textContent = text; $("toast").hidden = false;
   clearTimeout(timer); timer = setTimeout(() => { $("toast").hidden = true; }, 3000);
 }
+// popup закривається від кліку повз нього, тому пам’ятаємо введене й фільтри
+const { form } = await chrome.storage.session.get("form");
+for (const [id, v] of Object.entries(form || {})) $(id)[$(id).type === "checkbox" ? "checked" : "value"] = v;
 async function search() {
   if (await run($("query").value, options())) return toast(L("✓ Пошук відкрито", "✓ Search opened"));
   if ((await left()) <= 0) return toast(L("Ліміт на сьогодні вичерпано", "Daily limit reached"), true);
@@ -107,16 +112,15 @@ $("reset").onclick = async () => { if (!await ask(L("Очистити весь �
 const theme = t => { document.documentElement.dataset.theme = t || ""; $("theme").value = t || ""; };
 $("theme").onchange = () => store.set({ theme: $("theme").value });
 async function pick(item) {
-  const { saved = [], folders = [] } = await store.get(["saved", "folders"]);
+  const { folders = [] } = await store.get("folders");
   const d = document.createElement("dialog"), p = document.createElement("p");
   p.textContent = L(`Куди зберегти «${item.title}»?`, `Where to save “${item.title}”?`); d.append(p);
   for (const name of new Set(["Загальна", ...folders])) {
     const b = document.createElement("button"); b.textContent = name === "Загальна" ? L(name, "General") : name;
     b.onclick = async () => {
       d.close();
-      const rest = saved.filter(s => s.url !== item.url || (s.folder || "Загальна") !== name);
-      if (rest.length >= (await getPlan()).saved) return toast(L("У колекціях немає місця", "Collections are full"), true);
-      await store.set({ saved: [{ ...item, folder: name }, ...rest] }); toast(L(`✓ Збережено в «${name}»`, `✓ Saved to “${name}”`));
+      if (!await saveItem({ ...item, folder: name })) return toast(L("У колекціях немає місця", "Collections are full"), true);
+      toast(L(`✓ Збережено в «${name}»`, `✓ Saved to “${name}”`));
     };
     d.append(b, " ");
   }
@@ -143,5 +147,5 @@ async function render() {
   if (d.pending) { show("search"); $("text").value = d.pending; refresh(); store.remove("pending"); }
 }
 $("groups").onchange = () => { toast(L("✓ Словник збережено", "✓ Synonyms saved")); store.set({ groups: $("groups").value.split("\n").map(l => l.split(",").map(s => s.trim()).filter(Boolean)).filter(g => g.length) }); };
-chrome.storage.onChanged.addListener(render);
-render();
+store.onChanged.addListener(render);
+render().then(() => { if ($("text").value) refresh(); });

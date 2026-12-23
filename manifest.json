@@ -1,6 +1,42 @@
-{"manifest_version":3,"name":"Sift","version":"0.1.0","description":"Складає точні запити та прибирає зайве з видачі Google",
-"permissions":["storage","sidePanel","contextMenus","activeTab","scripting"],
-"host_permissions":["https://www.google.com/*","https://www.google.com.ua/*"],
-"background":{"service_worker":"background.js","type":"module"},
-"action":{"default_title":"Sift"},"side_panel":{"default_path":"panel.html"},"omnibox":{"keyword":"tp"},
-"content_scripts":[{"matches":["https://www.google.com/search*","https://www.google.com.ua/search*"],"css":["content.css"],"js":["content.js"],"run_at":"document_start"}]}
+{
+  "manifest_version": 3,
+  "name": "Sift",
+  "version": "0.2.0",
+  "description": "Складає точні запити та прибирає зайве з видачі Google",
+  "permissions": [
+    "storage",
+    "contextMenus",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://www.google.com/*",
+    "https://www.google.com.ua/*"
+  ],
+  "background": {
+    "service_worker": "background/background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Sift",
+    "default_popup": "popup/popup.html"
+  },
+  "omnibox": {
+    "keyword": "tp"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.google.com/search*",
+        "https://www.google.com.ua/search*"
+      ],
+      "css": [
+        "content/content.css"
+      ],
+      "js": [
+        "content/content.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}

@@ -1,36 +1,5 @@
 <!doctype html><html lang="uk"><meta charset="utf-8"><title>Sift</title>
-<style>
-:root{color-scheme:light dark;--bg:#eef3f7;--card:#fff;--fg:#10222f;--mute:#5a7080;--line:#cbd9e3;--main:#0b6aa2}
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0b1721;--card:#132533;--fg:#e4eef5;--mute:#93abbc;--line:#2b485d;--main:#2b86bf}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1721;--card:#132533;--fg:#e4eef5;--mute:#93abbc;--line:#2b485d;--main:#2b86bf}}
-body{background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif;margin:12px;padding-bottom:56px}
-input[type=text],select,textarea{width:100%;box-sizing:border-box;padding:9px;margin:4px 0;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font:inherit}
-button{padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;cursor:pointer}
-#go{width:100%;padding:11px;background:var(--main);color:#fff;border:0;border-radius:8px;font-weight:600;font-size:15px}
-details{margin:8px 0;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:10px}
-summary{cursor:pointer;font-weight:600} small,p{color:var(--mute)} a{color:var(--main)}
-ul{list-style:none;padding:0} li{display:flex;gap:8px;justify-content:space-between;align-items:center;margin:8px 0;overflow-wrap:anywhere}
-dialog{max-width:80%;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg)}
-#toast{position:fixed;left:12px;bottom:12px;max-width:80%;padding:10px 14px;border-radius:8px;background:var(--main);color:#fff}
-summary{overflow-wrap:anywhere;color:var(--main)} details{border-left:3px solid var(--main)}
-button.del{flex:none;color:#e5484d;border-color:#e5484d}
-#toast{font-weight:600;font-size:15px;box-shadow:0 4px 16px #0006;z-index:5} #toast.bad{background:#c62a2f}
-#history li{border-bottom:1px solid var(--line);padding-bottom:8px}
-svg{width:16px;height:16px;flex:none;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-li a{flex:1;min-width:0} dialog button{max-width:100%;overflow-wrap:anywhere;margin:3px 0}
-body{margin:0 0 0 52px;padding:0 12px 70px}
-nav{position:fixed;left:0;top:0;bottom:0;width:52px;display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:10px;background:var(--card);border-right:1px solid var(--line)}
-nav button{width:40px;height:40px;border:0;border-radius:10px;padding:0;color:var(--mute)} nav button[aria-current]{background:var(--main);color:#fff}
-nav button:last-child{margin:auto 0 12px} nav svg{width:22px;height:22px}
-#toast{left:64px}
-h1{text-align:center;font-size:18px;margin:14px 0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
-#text{border:2px solid var(--main);font-size:16px;padding:12px;background:var(--bg)}
-.row{display:flex;gap:8px;align-items:center;margin-bottom:12px}
-#add{flex:none;width:40px;height:40px;border:0;background:#2e9e4f;color:#fff;font-size:24px}
-#total{display:block;text-align:right;margin-bottom:4px}
-</style>
+<link rel="stylesheet" href="popup.css">
 <nav><button data-tab="search" title="Пошук" aria-label="Пошук"></button><button data-tab="collections" title="Колекції" aria-label="Колекції"></button><button data-tab="past" title="Історія" aria-label="Історія"></button><button data-tab="hidden" title="Приховані сайти" aria-label="Приховані сайти"></button><button data-tab="words" title="Словник синонімів" aria-label="Словник синонімів"></button><button data-tab="settings" title="Налаштування" aria-label="Налаштування"></button></nav>
 <h1 id="title"></h1>
 <section id="search" hidden>
@@ -67,4 +36,4 @@ h1{text-align:center;font-size:18px;margin:14px 0}
 <div class="card"><label>Тема<select id="theme"><option value="">Як у браузері</option><option value="light">Світла</option><option value="dark">Темна</option></select></label><label>Мова<select id="lang"><option value="uk">Українська</option><option value="en">English</option></select></label></div>
 </section>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="panel.js"></script>
+<script type="module" src="popup.js"></script>

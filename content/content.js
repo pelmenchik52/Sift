@@ -9,13 +9,8 @@ async function pick(url, title) {
   const d = document.createElement("dialog"); d.className = "tp-pick";
   const add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; d.append(e); return e; };
   const save = async name => {
-    const rest = saved.filter(s => s.url !== url || (s.folder || "Загальна") !== name);
-    const max = await chrome.runtime.sendMessage("savedLimit");
-    if (max !== null && rest.length >= max) toast("Місця немає: збережено вже " + rest.length);
-    else {
-      await chrome.storage.local.set({ saved: [{ url, title, folder: name }, ...rest], folders: [...new Set([...folders, name])] });
-      toast(`✓ Збережено в «${name}»`);
-    }
+    const ok = await chrome.runtime.sendMessage({ save: { url, title, folder: name } });
+    toast(ok ? `✓ Збережено в «${name}»` : "У колекціях немає місця");
     d.close();
   };
   add("b", "Куди зберегти?");

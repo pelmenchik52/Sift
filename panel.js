@@ -26,11 +26,21 @@ function list(id, items, label, href, remove) {
     el.textContent = label(item);
     if (href) { el.href = href(item); el.onclick = e => { e.preventDefault(); open(el.href); }; }
     li.append(el);
-    if (remove) { const b = document.createElement("button"); b.textContent = "✕"; b.className = "del"; b.title = "Видалити"; b.onclick = async () => { if (!await ask(`Видалити «${label(item)}» зі списку?`)) return; await store.set({ [id]: items.filter((_, j) => j !== i) }); toast("🗑 Видалено", true); }; li.append(" ", b); }
+    if (remove) { const b = document.createElement("button"); b.textContent = "✕"; b.className = "del"; b.title = "Видалити"; b.onclick = async () => { if (!await ask(`Видалити «${label(item)}» зі списку?`)) return; await store.set({ [id]: items.filter((_, j) => j !== i) }); toast("Видалено", true); }; li.append(" ", b); }
     return li;
   }));
 }
 const opened = new Set();
+const ICONS = {
+  trash: "M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 10v7M14 10v7",
+  video: "M3 5h18v14H3zM10 9l5 3-5 3z", file: "M6 2h8l5 5v15H6zM14 2v6h5",
+  text: "M4 6h16M4 12h16M4 18h10", site: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"
+};
+function icon(name) {
+  const ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"), p = document.createElementNS(ns, "path");
+  s.setAttribute("viewBox", "0 0 24 24"); p.setAttribute("d", ICONS[name]); s.append(p); return s;
+}
+const kind = i => i.kind || (/youtube\.com|youtu\.be|vimeo\.com/.test(i.url) ? "video" : /\.(pdf|docx?|pptx?)($|\?)/i.test(i.url) ? "file" : "site");
 function ask(text, ok = "Видалити") {
   return new Promise(done => {
     const d = document.createElement("dialog"), p = document.createElement("p");
@@ -54,13 +64,13 @@ function collections(saved, folders, max) {
       const li = document.createElement("li"), a = document.createElement("a"), b = document.createElement("button");
       a.textContent = item.title; a.href = item.url; a.onclick = e => { e.preventDefault(); open(item.url); };
       b.textContent = "✕"; b.className = "del"; b.title = "Видалити";
-      b.onclick = async () => { if (!await ask(`Видалити «${item.title}» з колекції?`)) return; await store.set({ saved: saved.filter(s => s !== item) }); toast("🗑 Видалено з колекції", true); };
-      li.append(a, b); return li;
+      b.onclick = async () => { if (!await ask(`Видалити «${item.title}» з колекції?`)) return; await store.set({ saved: saved.filter(s => s !== item) }); toast("Видалено з колекції", true); };
+      li.append(icon(kind(item)), a, b); return li;
     }));
     box.append(head, ul);
     if (!items.length && name !== "Загальна") {
-      const b = document.createElement("button"); b.textContent = "🗑"; b.className = "del"; b.title = "Видалити колекцію";
-      b.onclick = async () => { if (!await ask(`Видалити колекцію «${name}»?`)) return; await store.set({ folders: folders.filter(f => f !== name) }); toast("🗑 Колекцію видалено", true); };
+      const b = document.createElement("button"); b.append(icon("trash")); b.className = "del"; b.title = "Видалити колекцію";
+      b.onclick = async () => { if (!await ask(`Видалити колекцію «${name}»?`)) return; await store.set({ folders: folders.filter(f => f !== name) }); toast("Колекцію видалено", true); };
       box.append(b);
     }
     return box;
@@ -93,6 +103,8 @@ async function pick(item) {
   const x = document.createElement("button"); x.textContent = "Скасувати"; x.onclick = () => d.close(); d.append(x);
   d.onclose = () => d.remove(); document.body.append(d); d.showModal();
 }
+$("gear").onclick = () => { $("settings").hidden = !$("settings").hidden; };
+$("clear").onclick = async () => { if (!await ask("Очистити всю історію пошуків?", "Очистити")) return; await store.remove("history"); toast("Історію очищено", true); };
 async function render() {
   const d = await store.get(["saved","history","blocked","groups","pending","folders","theme","pendingSave"]);
   theme(d.theme);
@@ -104,7 +116,8 @@ async function render() {
   if (changed) refresh();
   const plan = await getPlan();
   collections(d.saved || [], d.folders || [], plan.saved);
-  list("history", d.history || [], h => h.query, h => h.url);
+  list("history", d.history || [], h => h.query.replace(/\s*-site:\S+/g, ""), h => h.url, true);
+  $("clear").hidden = !d.history?.length;
   list("blocked", d.blocked || [], b => b, null, true);
   const n = await left();
   $("status").textContent = `${plan.name}: ` + (n === Infinity ? "без обмежень" : `залишилось сьогодні ${n} з ${plan.daily}`);

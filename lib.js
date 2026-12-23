@@ -12,7 +12,7 @@ const TYPES = {
  standard:"(ДСТУ OR ГОСТ OR норми OR правила)", book:"(підручник OR посібник OR курсова OR конспект)", video:"", image:""
 };
 const SITES = { any:"", study:"(site:edu.ua OR site:wikipedia.org)", tech:"(site:edu.ua OR site:gov.ua OR site:kpi.ua)", science:"(site:edu.ua OR site:arxiv.org OR site:nbuv.gov.ua)" };
-const SHOPS = ["rozetka.com.ua","prom.ua","olx.ua","aliexpress.com","epicentrk.ua","hotline.ua"];
+const SHOPS = ["rozetka.com.ua","prom.ua","olx.ua","aliexpress.com","epicentrk.ua","hotline.ua","mmodels.com.ua"];
 
 export function build(o, groups = SYNONYMS) {
   let q = (o.text || "").trim().replace(/\s+/g, " ");
@@ -28,6 +28,8 @@ export function build(o, groups = SYNONYMS) {
   if (o.file) parts.push("filetype:" + o.file);
   for (const w of (o.exclude || "").split(/[,\s]+/).filter(Boolean)) parts.push("-" + w);
   if (o.noShops) parts.push(...SHOPS.map(s => "-site:" + s));
+  // не більше 10, щоб не перевищити обмеження Google на довжину запиту
+  parts.push(...(o.blocked || []).slice(-10).map(s => "-site:" + s));
   return parts.filter(Boolean).join(" ");
 }
 export function url(query, o = {}) {
@@ -38,6 +40,15 @@ export function url(query, o = {}) {
   if (o.type === "image") p.set("udm", "2");
   if (o.type === "video") p.set("udm", "7");
   return "https://www.google.com/search?" + p;
+}
+// одна вкладка для всіх пошуків; якщо її закрили, відкриваємо нову
+export async function open(target) {
+  const { tabId } = await chrome.storage.session.get("tabId");
+  if (tabId !== undefined) {
+    try { await chrome.tabs.update(tabId, { url: target, active: true }); return; } catch {}
+  }
+  const tab = await chrome.tabs.create({ url: target });
+  await chrome.storage.session.set({ tabId: tab.id });
 }
 const today = () => new Date().toLocaleDateString("sv");
 export async function left() {
@@ -50,6 +61,6 @@ export async function run(query, o = {}) {
   const target = url(query, o);
   const { history = [] } = await chrome.storage.local.get("history");
   await chrome.storage.local.set({ usage: { day: today(), count: LIMIT - n + 1 }, history: [{ query, url: target }, ...history].slice(0, 20) });
-  await chrome.tabs.create({ url: target });
+  await open(target);
   return true;
 }

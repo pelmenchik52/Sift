@@ -27,12 +27,15 @@ nav button:last-child{margin:auto 0 12px} nav svg{width:22px;height:22px}
 h1{text-align:center;font-size:18px;margin:14px 0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
 #text{border:2px solid var(--main);font-size:16px;padding:12px;background:var(--bg)}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+#add{flex:none;width:40px;height:40px;border:0;background:#2e9e4f;color:#fff;font-size:24px}
+#total{display:block;text-align:right;margin-bottom:4px}
 </style>
 <nav><button data-tab="search" title="Пошук" aria-label="Пошук"></button><button data-tab="collections" title="Колекції" aria-label="Колекції"></button><button data-tab="past" title="Історія" aria-label="Історія"></button><button data-tab="hidden" title="Приховані сайти" aria-label="Приховані сайти"></button><button data-tab="words" title="Словник синонімів" aria-label="Словник синонімів"></button><button data-tab="settings" title="Налаштування" aria-label="Налаштування"></button></nav>
 <h1 id="title"></h1>
 <section id="search" hidden>
-<div class="card"><input id="text" type="text" placeholder="🔍 Що шукаємо?"><select id="type"><option value="any">Будь-що</option><option value="explain">Пояснення</option><option value="drawing">Креслення та схеми</option><option value="standard">Стандарти</option><option value="book">Підручники й курсові</option><option value="video">Відео</option><option value="image">Зображення</option></select>
-<button id="go">Шукати</button><p id="status" role="status"></p></div>
+<div class="card"><input id="text" type="text" placeholder="Що шукаємо?"><select id="type"><option value="any">Будь-що</option><option value="explain">Пояснення</option><option value="drawing">Креслення та схеми</option><option value="standard">Стандарти</option><option value="book">Підручники й курсові</option><option value="video">Відео</option><option value="image">Зображення</option></select>
+<button id="go">Шукати</button>
 <details><summary>Фільтри</summary>
 <select id="sites"><option value="any">Усі сайти</option><option value="study">Навчання</option><option value="tech">Техніка</option><option value="science">Наука</option></select>
 <select id="file"><option value="">Будь-який формат</option><option value="pdf">PDF</option><option value="doc">DOC</option><option value="ppt">PPT</option></select>
@@ -42,10 +45,12 @@ h1{text-align:center;font-size:18px;margin:14px 0}
 <label><input id="exact" type="checkbox"> Точний збіг (без синонімів)</label><br>
 <label><input id="noSales" type="checkbox"> Без сторінок зі словами «купити», «ціна»</label><br>
 <label><input id="noShops" type="checkbox" checked> Без великих магазинів (Rozetka, Prom, OLX…)</label></details>
+<p id="status" role="status"></p></div>
 <details><summary>Готовий запит</summary><textarea id="query" rows="4" aria-label="Готовий запит" placeholder="Тут з’явиться запит, його можна виправити"></textarea></details>
 </section>
 <section id="collections" hidden>
-<div class="card"><input id="folder" type="text" placeholder="Нова колекція, напр. Навчання" maxlength="40"><button id="add">Створити</button> <small id="total"></small></div>
+<small id="total"></small>
+<div class="row"><input id="folder" type="text" placeholder="Нова колекція, напр. Навчання" maxlength="40"><button id="add" title="+">+</button></div>
 <div id="saved"></div>
 </section>
 <section id="past" hidden>
@@ -59,7 +64,7 @@ h1{text-align:center;font-size:18px;margin:14px 0}
 <div class="card"><p>Щоб знаходити сторінки, де те саме названо інакше. Один рядок на групу, через кому.</p><textarea id="groups" rows="10" placeholder="авто, автомобіль, машина"></textarea><button id="reset">Очистити словник</button></div>
 </section>
 <section id="settings" hidden>
-<div class="card"><label>Тема<select id="theme"><option value="">Як у браузері</option><option value="light">Світла</option><option value="dark">Темна</option></select></label></div>
+<div class="card"><label>Тема<select id="theme"><option value="">Як у браузері</option><option value="light">Світла</option><option value="dark">Темна</option></select></label><label>Мова<select id="lang"><option value="uk">Українська</option><option value="en">English</option></select></label></div>
 </section>
 <div id="toast" role="status" hidden></div>
 <script type="module" src="panel.js"></script>

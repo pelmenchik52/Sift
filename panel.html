@@ -16,16 +16,23 @@ dialog{max-width:80%;border:1px solid var(--line);border-radius:12px;background:
 summary{overflow-wrap:anywhere;color:var(--main)} details{border-left:3px solid var(--main)}
 button.del{flex:none;color:#e5484d;border-color:#e5484d}
 #toast{font-weight:600;font-size:15px;box-shadow:0 4px 16px #0006;z-index:5} #toast.bad{background:#c62a2f}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-header b{font-size:26px;letter-spacing:2px;color:var(--main)} #gear{border:0;font-size:22px}
 #history li{border-bottom:1px solid var(--line);padding-bottom:8px}
 svg{width:16px;height:16px;flex:none;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 li a{flex:1;min-width:0} dialog button{max-width:100%;overflow-wrap:anywhere;margin:3px 0}
+body{margin:0 0 0 52px;padding:0 12px 70px}
+nav{position:fixed;left:0;top:0;bottom:0;width:52px;display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:10px;background:var(--card);border-right:1px solid var(--line)}
+nav button{width:40px;height:40px;border:0;border-radius:10px;padding:0;color:var(--mute)} nav button[aria-current]{background:var(--main);color:#fff}
+nav button:last-child{margin:auto 0 12px} nav svg{width:22px;height:22px}
+#toast{left:64px}
+h1{text-align:center;font-size:18px;margin:14px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+#text{border:2px solid var(--main);font-size:16px;padding:12px;background:var(--bg)}
 </style>
-<header><b>Sift</b><button id="gear" title="Налаштування" aria-label="Налаштування">⚙︎</button></header>
-<details id="settings" hidden open><summary>Налаштування</summary><label>Тема<select id="theme"><option value="">Як у браузері</option><option value="light">Світла</option><option value="dark">Темна</option></select></label></details>
-<input id="text" type="text" placeholder="Що шукаємо?">
-<select id="type"><option value="any">Будь-що</option><option value="explain">Пояснення</option><option value="drawing">Креслення та схеми</option><option value="standard">Стандарти</option><option value="book">Підручники й курсові</option><option value="video">Відео</option><option value="image">Зображення</option></select>
+<nav><button data-tab="search" title="Пошук" aria-label="Пошук"></button><button data-tab="collections" title="Колекції" aria-label="Колекції"></button><button data-tab="past" title="Історія" aria-label="Історія"></button><button data-tab="hidden" title="Приховані сайти" aria-label="Приховані сайти"></button><button data-tab="words" title="Словник синонімів" aria-label="Словник синонімів"></button><button data-tab="settings" title="Налаштування" aria-label="Налаштування"></button></nav>
+<h1 id="title"></h1>
+<section id="search" hidden>
+<div class="card"><input id="text" type="text" placeholder="🔍 Що шукаємо?"><select id="type"><option value="any">Будь-що</option><option value="explain">Пояснення</option><option value="drawing">Креслення та схеми</option><option value="standard">Стандарти</option><option value="book">Підручники й курсові</option><option value="video">Відео</option><option value="image">Зображення</option></select>
+<button id="go">Шукати</button><p id="status" role="status"></p></div>
 <details><summary>Фільтри</summary>
 <select id="sites"><option value="any">Усі сайти</option><option value="study">Навчання</option><option value="tech">Техніка</option><option value="science">Наука</option></select>
 <select id="file"><option value="">Будь-який формат</option><option value="pdf">PDF</option><option value="doc">DOC</option><option value="ppt">PPT</option></select>
@@ -35,13 +42,24 @@ li a{flex:1;min-width:0} dialog button{max-width:100%;overflow-wrap:anywhere;mar
 <label><input id="exact" type="checkbox"> Точний збіг (без синонімів)</label><br>
 <label><input id="noSales" type="checkbox"> Без сторінок зі словами «купити», «ціна»</label><br>
 <label><input id="noShops" type="checkbox" checked> Без великих магазинів (Rozetka, Prom, OLX…)</label></details>
-<textarea id="query" rows="4" aria-label="Готовий запит" placeholder="Тут з’явиться запит, його можна виправити"></textarea>
-<button id="go">Шукати</button><p id="status" role="status"></p>
-<details open><summary>Колекції <small id="total"></small></summary>
-<input id="folder" type="text" placeholder="Нова колекція, напр. Навчання" maxlength="40"><button id="add">Створити</button>
-<div id="saved"></div></details>
-<details><summary>Історія</summary><ul id="history"></ul><button id="clear" class="del">Очистити історію</button></details>
-<details><summary>Приховані сайти</summary><p>Сайти, які ви не хочете бачити. Додаються кнопкою «Сховати сайт» під час пошуку на вкладці All.</p><ul id="blocked"></ul></details>
-<details><summary>Словник синонімів</summary><p>Щоб знаходити сторінки, де те саме названо інакше. Приклад: пишете «креслення», а шукається ще й «схема». Один рядок на групу, через кому.</p><textarea id="groups" rows="8" placeholder="авто, автомобіль, машина"></textarea><button id="reset">Очистити словник</button></details>
+<details><summary>Готовий запит</summary><textarea id="query" rows="4" aria-label="Готовий запит" placeholder="Тут з’явиться запит, його можна виправити"></textarea></details>
+</section>
+<section id="collections" hidden>
+<div class="card"><input id="folder" type="text" placeholder="Нова колекція, напр. Навчання" maxlength="40"><button id="add">Створити</button> <small id="total"></small></div>
+<div id="saved"></div>
+</section>
+<section id="past" hidden>
+<button id="clear" class="del">Очистити історію</button>
+<ul id="history"></ul>
+</section>
+<section id="hidden" hidden>
+<p>Сайти, які ви не хочете бачити. Додаються кнопкою «Сховати сайт» на вкладці All у Google.</p><ul id="blocked"></ul>
+</section>
+<section id="words" hidden>
+<div class="card"><p>Щоб знаходити сторінки, де те саме названо інакше. Один рядок на групу, через кому.</p><textarea id="groups" rows="10" placeholder="авто, автомобіль, машина"></textarea><button id="reset">Очистити словник</button></div>
+</section>
+<section id="settings" hidden>
+<div class="card"><label>Тема<select id="theme"><option value="">Як у браузері</option><option value="light">Світла</option><option value="dark">Темна</option></select></label></div>
+</section>
 <div id="toast" role="status" hidden></div>
 <script type="module" src="panel.js"></script>

@@ -40,6 +40,22 @@ function icon(name) {
   const ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"), p = document.createElementNS(ns, "path");
   s.setAttribute("viewBox", "0 0 24 24"); p.setAttribute("d", ICONS[name]); s.append(p); return s;
 }
+Object.assign(ICONS, {
+  search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5", collections: "M3 6h6l2 2h10v11H3z",
+  past: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l4 2", hidden: "M3 3l18 18M10 6c6-1 10 4 11 6l-3 4M6 7l-3 5c2 4 6 7 11 6",
+  words: "M5 4h14v16H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12",
+  settings: "M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4M16 4v4M8 10v4M14 16v4"
+});
+function show(tab) {
+  for (const b of document.querySelectorAll("nav button")) {
+    const on = b.dataset.tab === tab;
+    $(b.dataset.tab).hidden = !on;
+    b.toggleAttribute("aria-current", on);
+    if (on) $("title").textContent = b.title;
+  }
+}
+for (const b of document.querySelectorAll("nav button")) { b.append(icon(b.dataset.tab)); b.onclick = () => show(b.dataset.tab); }
+show("search");
 const kind = i => i.kind || (/youtube\.com|youtu\.be|vimeo\.com/.test(i.url) ? "video" : /\.(pdf|docx?|pptx?)($|\?)/i.test(i.url) ? "file" : "site");
 function ask(text, ok = "Видалити") {
   return new Promise(done => {
@@ -103,7 +119,6 @@ async function pick(item) {
   const x = document.createElement("button"); x.textContent = "Скасувати"; x.onclick = () => d.close(); d.append(x);
   d.onclose = () => d.remove(); document.body.append(d); d.showModal();
 }
-$("gear").onclick = () => { $("settings").hidden = !$("settings").hidden; };
 $("clear").onclick = async () => { if (!await ask("Очистити всю історію пошуків?", "Очистити")) return; await store.remove("history"); toast("Історію очищено", true); };
 async function render() {
   const d = await store.get(["saved","history","blocked","groups","pending","folders","theme","pendingSave"]);
@@ -121,7 +136,7 @@ async function render() {
   list("blocked", d.blocked || [], b => b, null, true);
   const n = await left();
   $("status").textContent = `${plan.name}: ` + (n === Infinity ? "без обмежень" : `залишилось сьогодні ${n} з ${plan.daily}`);
-  if (d.pending) { $("text").value = d.pending; refresh(); store.remove("pending"); }
+  if (d.pending) { show("search"); $("text").value = d.pending; refresh(); store.remove("pending"); }
 }
 $("groups").onchange = () => { toast("✓ Словник збережено"); store.set({ groups: $("groups").value.split("\n").map(l => l.split(",").map(s => s.trim()).filter(Boolean)).filter(g => g.length) }); };
 chrome.storage.onChanged.addListener(render);

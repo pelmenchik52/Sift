@@ -2,11 +2,15 @@ import { build, SYNONYMS } from "../shared/query.js";
 import { run } from "../shared/search.js";
 import { saveItem } from "../shared/storage.js";
 chrome.runtime.onInstalled.addListener(() => {
+  chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
   chrome.contextMenus.create({ id: "find", title: "Шукати в Sift: «%s»", contexts: ["selection"] });
   chrome.contextMenus.create({ id: "save", title: "Зберегти в колекцію Sift", contexts: ["page", "link", "selection"] });
 });
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-  if (info.menuItemId !== "save") return chrome.storage.local.set({ pending: info.selectionText }).then(openPopup);
+  if (info.menuItemId !== "save") {
+    chrome.sidePanel.open({ tabId: tab.id }); // лише одразу після кліку
+    return chrome.storage.local.set({ pending: info.selectionText });
+  }
   const url = info.linkUrl || info.pageUrl;
   const item = { url, title: info.selectionText || (!info.linkUrl && tab.title) || url, ...(info.selectionText && { kind: "text" }) };
   savePicker(tab.id, item);
@@ -23,7 +27,6 @@ async function savePicker(tabId, item) {
   } catch {
     // службові сторінки Chrome і вбудований PDF не дозволяють вставити вікно
     await chrome.storage.local.set({ pendingSave: item });
-    openPopup();
   }
 }
 // виконується на самій сторінці, тому вікно по центру браузера
@@ -53,5 +56,3 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   return true;
 });
 
-// openPopup є не в усіх версіях Chrome; тоді вікно відкриють значком
-const openPopup = () => chrome.action.openPopup?.().catch(() => {});

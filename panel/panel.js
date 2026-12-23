@@ -93,9 +93,9 @@ function collections(saved, folders, max) {
       li.append(icon(kind(item)), a, b); return li;
     }));
     box.append(head, ul);
-    if (!items.length && name !== "Загальна") {
+    if (name !== "Загальна") {
       const b = document.createElement("button"); b.append(icon("trash")); b.className = "del"; b.title = L("Видалити колекцію", "Delete collection");
-      b.onclick = async () => { if (!await ask(L(`Видалити колекцію «${name}»?`, `Delete collection “${name}”?`))) return; await store.set({ folders: folders.filter(f => f !== name) }); toast(L("Колекцію видалено", "Collection deleted"), true); };
+      b.onclick = async () => { if (!await ask(L(`Видалити колекцію «${name}»? Ресурсів у ній: ${items.length}, вони теж видаляться.`, `Delete collection “${name}”? Its ${items.length} saved items will be deleted too.`))) return; await store.set({ folders: folders.filter(f => f !== name), saved: saved.filter(s => s.folder !== name) }); toast(L("Колекцію видалено", "Collection deleted"), true); };
       box.append(b);
     }
     return box;

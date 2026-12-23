@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Sift",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Складає точні запити та прибирає зайве з видачі Google",
   "permissions": [
     "storage",
     "contextMenus",
     "activeTab",
-    "scripting"
+    "scripting",
+    "sidePanel"
   ],
   "host_permissions": [
     "https://www.google.com/*",
@@ -18,8 +19,7 @@
     "type": "module"
   },
   "action": {
-    "default_title": "Sift",
-    "default_popup": "popup/popup.html"
+    "default_title": "Sift"
   },
   "omnibox": {
     "keyword": "tp"
@@ -38,5 +38,8 @@
       ],
       "run_at": "document_start"
     }
-  ]
+  ],
+  "side_panel": {
+    "default_path": "panel/panel.html"
+  }
 }

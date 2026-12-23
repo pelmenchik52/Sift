@@ -1,7 +1,9 @@
 <!doctype html><html lang="uk"><meta charset="utf-8"><title>Sift</title>
 <style>
 :root{color-scheme:light dark;--bg:#eef3f7;--card:#fff;--fg:#10222f;--mute:#5a7080;--line:#cbd9e3;--main:#0b6aa2}
-@media(prefers-color-scheme:dark){:root{--bg:#0b1721;--card:#132533;--fg:#e4eef5;--mute:#93abbc;--line:#2b485d;--main:#2b86bf}}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b1721;--card:#132533;--fg:#e4eef5;--mute:#93abbc;--line:#2b485d;--main:#2b86bf}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1721;--card:#132533;--fg:#e4eef5;--mute:#93abbc;--line:#2b485d;--main:#2b86bf}}
 body{background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif;margin:12px;padding-bottom:56px}
 input[type=text],select,textarea{width:100%;box-sizing:border-box;padding:9px;margin:4px 0;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font:inherit}
 button{padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;cursor:pointer}
@@ -9,26 +11,31 @@ button{padding:5px 10px;border:1px solid var(--line);border-radius:6px;backgroun
 details{margin:8px 0;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:10px}
 summary{cursor:pointer;font-weight:600} small,p{color:var(--mute)} a{color:var(--main)}
 ul{list-style:none;padding:0} li{display:flex;gap:8px;justify-content:space-between;align-items:center;margin:8px 0;overflow-wrap:anywhere}
+dialog{max-width:80%;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg)}
 #toast{position:fixed;left:12px;bottom:12px;max-width:80%;padding:10px 14px;border-radius:8px;background:var(--main);color:#fff}
+summary{overflow-wrap:anywhere;color:var(--main)} details{border-left:3px solid var(--main)}
+button.del{flex:none;color:#e5484d;border-color:#e5484d}
+#toast{font-weight:600;font-size:15px;box-shadow:0 4px 16px #0006;z-index:5} #toast.bad{background:#c62a2f}
 </style>
 <input id="text" type="text" placeholder="Що шукаємо?">
 <select id="type"><option value="any">Будь-що</option><option value="explain">Пояснення</option><option value="drawing">Креслення та схеми</option><option value="standard">Стандарти</option><option value="book">Підручники й курсові</option><option value="video">Відео</option><option value="image">Зображення</option></select>
 <details><summary>Фільтри</summary>
 <select id="sites"><option value="any">Усі сайти</option><option value="study">Навчання</option><option value="tech">Техніка</option><option value="science">Наука</option></select>
 <select id="file"><option value="">Будь-який формат</option><option value="pdf">PDF</option><option value="doc">DOC</option><option value="ppt">PPT</option></select>
-<select id="lang"><option value="">Будь-яка мова</option><option value="uk">Українська</option><option value="en">Англійська</option></select>
 <select id="period"><option value="">За весь час</option><option value="w">Тиждень</option><option value="m">Місяць</option><option value="y">Рік</option></select>
 <input id="domains" type="text" placeholder="Лише ці сайти: kpi.ua, uz.gov.ua">
 <input id="exclude" type="text" placeholder="Виключити слова">
 <label><input id="exact" type="checkbox"> Точний збіг (без синонімів)</label><br>
+<label><input id="noSales" type="checkbox"> Без сторінок продажу (купити, ціна)</label><br>
 <label><input id="noShops" type="checkbox" checked> Без маркетплейсів</label></details>
 <textarea id="query" rows="4" aria-label="Готовий запит" placeholder="Тут з’явиться запит, його можна виправити"></textarea>
 <button id="go">Шукати</button><p id="status" role="status"></p>
 <details open><summary>Колекції <small id="total"></small></summary>
-<input id="folder" type="text" placeholder="Нова колекція, напр. Залізниці"><button id="add">Створити</button>
+<input id="folder" type="text" placeholder="Нова колекція, напр. Навчання" maxlength="40"><button id="add">Створити</button>
 <div id="saved"></div></details>
-<details><summary>Історія (не витрачає ліміт)</summary><ul id="history"></ul></details>
+<details><summary>Історія</summary><ul id="history"></ul></details>
 <details><summary>Приховані сайти</summary><p>Сайти, які ви не хочете бачити. Додаються кнопкою «Сховати сайт» під час пошуку на вкладці All.</p><ul id="blocked"></ul></details>
-<details><summary>Словник синонімів</summary><p>Щоб знаходити сторінки, де те саме названо інакше. Приклад: пишете «креслення», а шукається ще й «схема». Один рядок на групу, через кому.</p><textarea id="groups" rows="8"></textarea><button id="reset">Відновити стандартний</button></details>
+<details><summary>Словник синонімів</summary><p>Щоб знаходити сторінки, де те саме названо інакше. Приклад: пишете «креслення», а шукається ще й «схема». Один рядок на групу, через кому.</p><textarea id="groups" rows="8" placeholder="авто, автомобіль, машина"></textarea><button id="reset">Очистити словник</button></details>
+<details><summary>Налаштування</summary><label>Тема<select id="theme"><option value="">Як у браузері</option><option value="light">Світла</option><option value="dark">Темна</option></select></label></details>
 <div id="toast" role="status" hidden></div>
 <script type="module" src="panel.js"></script>

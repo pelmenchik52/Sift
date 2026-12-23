@@ -1,12 +1,5 @@
 import { getPlan } from "./plans.js";
-export const SYNONYMS = [
- ["принцип Діріхле","принцип Дирихле","pigeonhole principle"],
- ["контактна опора","опора контактної мережі","опора контактной сети"],
- ["контактна мережа","контактна підвіска","контактная сеть"],
- ["анкерно-кутова опора","анкерно-угловая опора","анкерно-кутової опори"],
- ["креслення","чертеж","схема"],
- ["підстанція","подстанция","substation"]
-];
+export const SYNONYMS = []; // словник користувач заповнює сам
 const TYPES = {
  any:"", explain:'(пояснення OR доведення OR "приклади задач" OR лекція)', drawing:"(креслення OR схема OR чертеж)",
  standard:"(ДСТУ OR ГОСТ OR норми OR правила)", book:"(підручник OR посібник OR курсова OR конспект)", video:"", image:""
@@ -19,10 +12,11 @@ export function build(o, groups = SYNONYMS) {
   // 3 кВ у тягових мережах часто пишуть як 3,3 кВ
   q = q.replace(/(\d+(?:[.,]\d+)?)\s*(?:кв|kv)(?![a-zа-яіїєґ])/gi, (m, n) => n === "3" ? '("3 кВ" OR "3кВ" OR "3,3 кВ")' : `("${n} кВ" OR "${n}кВ")`);
   if (!o.exact) for (const g of groups) {
-    const hit = g.find(t => q.toLowerCase().includes(t.toLowerCase()));
+    // лише цілі слова, щоб «авто» не знаходилось усередині «автокран»
+    const re = t => new RegExp("(?<![\\p{L}\\p{N}])" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\p{L}\\p{N}])", "iu");
+    const hit = g.find(t => re(t).test(q));
     if (!hit) continue;
-    const i = q.toLowerCase().indexOf(hit.toLowerCase());
-    q = q.slice(0, i) + "(" + g.map(t => `"${t}"`).join(" OR ") + ")" + q.slice(i + hit.length);
+    q = q.replace(re(hit), () => "(" + g.map(t => `"${t}"`).join(" OR ") + ")");
   }
   const parts = [q, TYPES[o.type] || "", SITES[o.sites] || ""];
   const own = (o.domains || "").split(/[,\s]+/).map(s => s.replace(/^https?:\/\/|\/.*$/g, "")).filter(Boolean);
@@ -30,6 +24,7 @@ export function build(o, groups = SYNONYMS) {
   if (o.file) parts.push("filetype:" + o.file);
   for (const w of (o.exclude || "").split(/[,\s]+/).filter(Boolean)) parts.push("-" + w);
   if (o.noShops) parts.push(...SHOPS.map(s => "-site:" + s));
+  if (o.noSales) parts.push("-купити", "-ціна", "-купить", "-цена");
   // не більше 10, щоб не перевищити обмеження Google на довжину запиту
   parts.push(...(o.blocked || []).slice(-10).map(s => "-site:" + s));
   return parts.filter(Boolean).join(" ");
@@ -43,14 +38,11 @@ export function url(query, o = {}) {
   if (o.type === "video") p.set("udm", "7");
   return "https://www.google.com/search?" + p;
 }
-// одна вкладка для всіх пошуків; якщо її закрили, відкриваємо нову
+// якщо відкрита вкладка з Google, пошук іде в ній, інакше в новій
 export async function open(target) {
-  const { tabId } = await chrome.storage.session.get("tabId");
-  if (tabId !== undefined) {
-    try { await chrome.tabs.update(tabId, { url: target, active: true }); return; } catch {}
-  }
-  const tab = await chrome.tabs.create({ url: target });
-  await chrome.storage.session.set({ tabId: tab.id });
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  if (/^https:\/\/www\.google\.com(\.ua)?\/search/.test(tab?.url || "")) await chrome.tabs.update(tab.id, { url: target });
+  else await chrome.tabs.create({ url: target });
 }
 const today = () => new Date().toLocaleDateString("sv");
 export async function left() {

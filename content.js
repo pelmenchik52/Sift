@@ -9,7 +9,7 @@ async function pick(url, title) {
   const d = document.createElement("dialog"); d.className = "tp-pick";
   const add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; d.append(e); return e; };
   const save = async name => {
-    const rest = saved.filter(s => s.url !== url);
+    const rest = saved.filter(s => s.url !== url || (s.folder || "Загальна") !== name);
     const max = await chrome.runtime.sendMessage("savedLimit");
     if (max !== null && rest.length >= max) toast("Місця немає: збережено вже " + rest.length);
     else {
@@ -43,6 +43,10 @@ function scan() {
       if (blocked.length >= 30) return void (b.textContent = "Список повний (30)");
       await chrome.storage.local.set({ blocked: [...new Set([...blocked, host])] });
       toast("✓ Сайт приховано: " + host);
+      // перезавантажуємо видачу без цього сайту, щоб на його місце прийшли інші
+      const next = new URL(location.href);
+      next.searchParams.set("q", next.searchParams.get("q") + " -site:" + host);
+      setTimeout(() => location.replace(next), 800);
     });
     box.prepend(row);
   }

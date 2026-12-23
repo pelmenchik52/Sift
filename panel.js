@@ -3,18 +3,20 @@ import { getPlan } from "./plans.js";
 const $ = id => document.getElementById(id);
 const store = chrome.storage.local;
 let groups = SYNONYMS, blocked = [];
-const options = () => Object.fromEntries(["text","type","sites","file","lang","period","domains","exclude","exact","noShops"]
+const options = () => Object.fromEntries(["text","type","sites","file","period","domains","exclude","exact","noShops","noSales"]
   .map(id => [id, $(id).type === "checkbox" ? $(id).checked : $(id).value]));
 const refresh = () => { $("query").value = $("text").value.trim() ? build({ ...options(), blocked }, groups) : ""; };
-for (const id of ["text","type","sites","file","lang","period","domains","exclude","exact","noShops"]) $(id).addEventListener("input", refresh);
+for (const id of ["text","type","sites","file","period","domains","exclude","exact","noShops","noSales"]) $(id).addEventListener("input", refresh);
 let timer;
-function toast(text) {
+function toast(text, bad) {
+  $("toast").classList.toggle("bad", !!bad);
   $("toast").textContent = text; $("toast").hidden = false;
   clearTimeout(timer); timer = setTimeout(() => { $("toast").hidden = true; }, 3000);
 }
 async function search() {
   if (await run($("query").value, options())) return toast("✓ Пошук відкрито");
-  $("status").textContent = (await left()) <= 0 ? "Ліміт на сьогодні вичерпано. Оновиться опівночі." : "Введіть, що шукати.";
+  if ((await left()) <= 0) return toast("Ліміт на сьогодні вичерпано", true);
+  toast("Поле пошуку не заповнене", true); $("text").focus();
 }
 $("go").onclick = search;
 $("text").onkeydown = e => { if (e.key === "Enter") search(); };
@@ -24,11 +26,21 @@ function list(id, items, label, href, remove) {
     el.textContent = label(item);
     if (href) { el.href = href(item); el.onclick = e => { e.preventDefault(); open(el.href); }; }
     li.append(el);
-    if (remove) { const b = document.createElement("button"); b.textContent = "Видалити"; b.onclick = async () => { await store.set({ [id]: items.filter((_, j) => j !== i) }); toast("✓ Видалено"); }; li.append(" ", b); }
+    if (remove) { const b = document.createElement("button"); b.textContent = "✕"; b.className = "del"; b.title = "Видалити"; b.onclick = async () => { if (!await ask(`Видалити «${label(item)}» зі списку?`)) return; await store.set({ [id]: items.filter((_, j) => j !== i) }); toast("🗑 Видалено", true); }; li.append(" ", b); }
     return li;
   }));
 }
 const opened = new Set();
+function ask(text, ok = "Видалити") {
+  return new Promise(done => {
+    const d = document.createElement("dialog"), p = document.createElement("p");
+    p.textContent = text; d.append(p);
+    const btn = (label, value) => { const b = document.createElement("button"); b.textContent = label; b.onclick = () => d.close(value); d.append(b, " "); };
+    btn("Скасувати", ""); btn(ok, "yes"); d.lastElementChild?.classList.add("del");
+    d.onclose = () => { d.remove(); done(d.returnValue === "yes"); };
+    document.body.append(d); d.showModal();
+  });
+}
 function collections(saved, folders, max) {
   const names = [...new Set(["Загальна", ...folders, ...saved.map(s => s.folder).filter(Boolean)])];
   $("total").textContent = `${saved.length} з ${max === Infinity ? "∞" : max}`;
@@ -41,14 +53,14 @@ function collections(saved, folders, max) {
     ul.append(...items.map(item => {
       const li = document.createElement("li"), a = document.createElement("a"), b = document.createElement("button");
       a.textContent = item.title; a.href = item.url; a.onclick = e => { e.preventDefault(); open(item.url); };
-      b.textContent = "Видалити";
-      b.onclick = async () => { await store.set({ saved: saved.filter(s => s !== item) }); toast("✓ Видалено з колекції"); };
+      b.textContent = "✕"; b.className = "del"; b.title = "Видалити";
+      b.onclick = async () => { if (!await ask(`Видалити «${item.title}» з колекції?`)) return; await store.set({ saved: saved.filter(s => s !== item) }); toast("🗑 Видалено з колекції", true); };
       li.append(a, b); return li;
     }));
     box.append(head, ul);
     if (!items.length && name !== "Загальна") {
-      const b = document.createElement("button"); b.textContent = "Видалити колекцію";
-      b.onclick = () => store.set({ folders: folders.filter(f => f !== name) });
+      const b = document.createElement("button"); b.textContent = "🗑"; b.className = "del"; b.title = "Видалити колекцію";
+      b.onclick = async () => { if (!await ask(`Видалити колекцію «${name}»?`)) return; await store.set({ folders: folders.filter(f => f !== name) }); toast("🗑 Колекцію видалено", true); };
       box.append(b);
     }
     return box;
@@ -61,9 +73,30 @@ $("add").onclick = async () => {
   await store.set({ folders: [...new Set([...folders, name])] });
   $("folder").value = ""; toast(`✓ Колекція «${name}» готова`);
 };
-$("reset").onclick = async () => { await store.remove("groups"); toast("✓ Словник відновлено"); };
+$("reset").onclick = async () => { if (!await ask("Очистити весь словник синонімів?", "Очистити")) return; await store.remove("groups"); $("groups").value = ""; refresh(); toast("✓ Словник очищено"); };
+const theme = t => { document.documentElement.dataset.theme = t || ""; $("theme").value = t || ""; };
+$("theme").onchange = () => store.set({ theme: $("theme").value });
+async function pick(item) {
+  const { saved = [], folders = [] } = await store.get(["saved", "folders"]);
+  const d = document.createElement("dialog"), p = document.createElement("p");
+  p.textContent = `Куди зберегти «${item.title}»?`; d.append(p);
+  for (const name of new Set(["Загальна", ...folders])) {
+    const b = document.createElement("button"); b.textContent = name;
+    b.onclick = async () => {
+      d.close();
+      const rest = saved.filter(s => s.url !== item.url || (s.folder || "Загальна") !== name);
+      if (rest.length >= (await getPlan()).saved) return toast("У колекціях немає місця", true);
+      await store.set({ saved: [{ ...item, folder: name }, ...rest] }); toast(`✓ Збережено в «${name}»`);
+    };
+    d.append(b, " ");
+  }
+  const x = document.createElement("button"); x.textContent = "Скасувати"; x.onclick = () => d.close(); d.append(x);
+  d.onclose = () => d.remove(); document.body.append(d); d.showModal();
+}
 async function render() {
-  const d = await store.get(["saved","history","blocked","groups","pending","folders"]);
+  const d = await store.get(["saved","history","blocked","groups","pending","folders","theme","pendingSave"]);
+  theme(d.theme);
+  if (d.pendingSave) { await store.remove("pendingSave"); pick(d.pendingSave); }
   groups = d.groups?.length ? d.groups : SYNONYMS;
   if (document.activeElement !== $("groups")) $("groups").value = groups.map(g => g.join(", ")).join("\n");
   const changed = String(blocked) !== String(d.blocked || []);

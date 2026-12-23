@@ -1,4 +1,31 @@
 let blocked = [];
+function toast(text) {
+  document.querySelector(".tp-toast")?.remove();
+  const t = document.createElement("div"); t.className = "tp-toast"; t.textContent = text;
+  document.body.append(t); setTimeout(() => t.remove(), 3000);
+}
+async function pick(url, title) {
+  const { saved = [], folders = [] } = await chrome.storage.local.get(["saved", "folders"]);
+  const d = document.createElement("dialog"); d.className = "tp-pick";
+  const add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; d.append(e); return e; };
+  const save = async name => {
+    const rest = saved.filter(s => s.url !== url);
+    const max = await chrome.runtime.sendMessage("savedLimit");
+    if (max !== null && rest.length >= max) toast("Місця немає: збережено вже " + rest.length);
+    else {
+      await chrome.storage.local.set({ saved: [{ url, title, folder: name }, ...rest], folders: [...new Set([...folders, name])] });
+      toast(`✓ Збережено в «${name}»`);
+    }
+    d.close();
+  };
+  add("b", "Куди зберегти?");
+  for (const name of new Set(["Загальна", ...folders])) add("button", `${name} (${saved.filter(s => (s.folder || "Загальна") === name).length})`).onclick = () => save(name);
+  const input = add("input", ""); input.placeholder = "Нова колекція";
+  add("button", "Створити й зберегти").onclick = () => input.value.trim() && save(input.value.trim());
+  add("button", "Скасувати").onclick = () => d.close();
+  d.onclose = () => d.remove();
+  document.body.append(d); d.showModal();
+}
 const isBlocked = h => blocked.some(d => h === d || h.endsWith("." + d));
 function scan() {
   if (!document.body) return;
@@ -11,16 +38,11 @@ function scan() {
     if (box.querySelector(".tp-act")) continue;
     const row = document.createElement("div"); row.className = "tp-act";
     const btn = (label, fn) => { const b = document.createElement("button"); b.textContent = label; b.onclick = () => fn(b); row.append(b); };
-    btn("Зберегти", async b => {
-      const { saved = [] } = await chrome.storage.local.get("saved");
-      if (saved.some(s => s.url === a.href)) return void (b.textContent = "Уже збережено");
-      if (saved.length >= 25) return void (b.textContent = "Колекція повна (25)");
-      await chrome.storage.local.set({ saved: [{ url: a.href, title: h3.textContent }, ...saved] });
-      b.textContent = "Збережено";
-    });
+    btn("Зберегти", () => pick(a.href, h3.textContent));
     btn("Сховати сайт", async b => {
       if (blocked.length >= 30) return void (b.textContent = "Список повний (30)");
       await chrome.storage.local.set({ blocked: [...new Set([...blocked, host])] });
+      toast("✓ Сайт приховано: " + host);
     });
     box.prepend(row);
   }

@@ -1,4 +1,4 @@
-export const LIMIT = 15;
+import { getPlan } from "./plans.js";
 export const SYNONYMS = [
  ["принцип Діріхле","принцип Дирихле","pigeonhole principle"],
  ["контактна опора","опора контактної мережі","опора контактной сети"],
@@ -25,6 +25,8 @@ export function build(o, groups = SYNONYMS) {
     q = q.slice(0, i) + "(" + g.map(t => `"${t}"`).join(" OR ") + ")" + q.slice(i + hit.length);
   }
   const parts = [q, TYPES[o.type] || "", SITES[o.sites] || ""];
+  const own = (o.domains || "").split(/[,\s]+/).map(s => s.replace(/^https?:\/\/|\/.*$/g, "")).filter(Boolean);
+  if (own.length) parts.push("(" + own.map(s => "site:" + s).join(" OR ") + ")");
   if (o.file) parts.push("filetype:" + o.file);
   for (const w of (o.exclude || "").split(/[,\s]+/).filter(Boolean)) parts.push("-" + w);
   if (o.noShops) parts.push(...SHOPS.map(s => "-site:" + s));
@@ -52,15 +54,17 @@ export async function open(target) {
 }
 const today = () => new Date().toLocaleDateString("sv");
 export async function left() {
+  const { daily } = await getPlan();
   const { usage } = await chrome.storage.local.get("usage");
-  return LIMIT - (usage?.day === today() ? usage.count : 0);
+  return Math.max(0, daily - (usage?.day === today() ? usage.count : 0));
 }
 export async function run(query, o = {}) {
   const n = await left();
   if (!query.trim() || n <= 0) return false;
   const target = url(query, o);
-  const { history = [] } = await chrome.storage.local.get("history");
-  await chrome.storage.local.set({ usage: { day: today(), count: LIMIT - n + 1 }, history: [{ query, url: target }, ...history].slice(0, 20) });
+  const { history = [], usage } = await chrome.storage.local.get(["history", "usage"]);
+  const used = usage?.day === today() ? usage.count : 0;
+  await chrome.storage.local.set({ usage: { day: today(), count: used + 1 }, history: [{ query, url: target }, ...history].slice(0, 20) });
   await open(target);
   return true;
 }

@@ -4,3 +4,7 @@ html:not(.tp-show) .tp-blocked { display:none !important; }
 .tp-bar { position:fixed; right:16px; bottom:16px; z-index:9999; background:#0b3d63; color:#fff; padding:8px 12px; border-radius:6px; font:13px sans-serif; }
 .tp-bar button, .tp-act button { margin-left:6px; cursor:pointer; font:12px sans-serif; }
 .tp-act { margin:2px 0 4px; opacity:.6; } .tp-act:hover { opacity:1; }
+
+.tp-pick[open]{display:flex;flex-direction:column;gap:8px;min-width:260px;padding:16px;border:1px solid #2b485d;border-radius:12px;background:#132533;color:#e4eef5}
+.tp-pick button,.tp-pick input{padding:8px;border:1px solid #2b485d;border-radius:8px;background:#0b1721;color:#e4eef5;cursor:pointer}
+.tp-toast{position:fixed;left:16px;bottom:16px;z-index:9999;padding:10px 14px;border-radius:8px;background:#0b6aa2;color:#fff}
